@@ -619,3 +619,52 @@ def test_invalid_arc_argument_value():
     cause = e.value.__cause__
     assert isinstance(cause, ValueError)
     assert "Invalid argument for 'sweep-flag' parameter: '-2.0'" in str(cause)
+
+
+@pytest.mark.parametrize(
+    "pathdef, expected",
+    [
+        # leading zeros are part of one number (SVG path BNF integer-constant)
+        (
+            "M 01 02 L 003 004",
+            [
+                ("moveTo", ((1.0, 2.0),)),
+                ("lineTo", ((3.0, 4.0),)),
+                ("endPath", ()),
+            ],
+        ),
+        # a trailing dot with an exponent is still one number
+        (
+            "M 1.e2 2. L 3.5e1 4",
+            [
+                ("moveTo", ((100.0, 2.0),)),
+                ("lineTo", ((35.0, 4.0),)),
+                ("endPath", ()),
+            ],
+        ),
+    ],
+)
+def test_path_number_syntax(pathdef, expected):
+    pen = RecordingPen()
+    parse_path(pathdef, pen)
+
+    assert pen.value == expected
+
+
+@pytest.mark.parametrize("sep", ["\n", "\r\n", "\r"])
+def test_arc_flags_with_line_break_separator(sep):
+    pen = ArcRecordingPen()
+    parse_path(f"M0,0 A1 1 0 0{sep}1 2 3", pen)
+
+    assert pen.value == [
+        ("moveTo", ((0.0, 0.0),)),
+        ("arcTo", (1.0, 1.0, 0.0, False, True, (2.0, 3.0))),
+        ("endPath", ()),
+    ]
+
+
+def test_arc_arguments_with_leading_zeros():
+    pen = ArcRecordingPen()
+    parse_path("M0,0 A1 1 0 0 1 01 02", pen)
+
+    assert pen.value[-2] == ("arcTo", (1.0, 1.0, 0.0, False, True, (1.0, 2.0)))
