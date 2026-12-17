@@ -814,6 +814,19 @@ class TupleVariationTest(unittest.TestCase):
             (0, b"", b""),
         )
 
+    def test_compileTupleVariationStore_tooManyVariations(self):
+        # The tuple count shares a 16-bit field with the flags, so at most
+        # TUPLE_COUNT_MASK (4095) variations fit; more would wrap on reload.
+        variations = [
+            TupleVariation({"wght": (0.5, 1.0, 1.0)}, [i]) for i in range(0x1000)
+        ]
+        with self.assertRaisesRegex(
+            TTLibError, "Cannot encode more than 4095 tuple variations"
+        ):
+            compileTupleVariationStore(
+                variations, pointCount=1, axisTags=["wght"], sharedTupleIndices={}
+            )
+
     def test_compileTupleVariationStore_roundTrip_cvar(self):
         deltas = [1, 2, 3, 4]
         variations = [
