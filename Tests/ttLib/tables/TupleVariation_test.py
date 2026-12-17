@@ -5,6 +5,7 @@ from fontTools.misc.xmlWriter import XMLWriter
 from fontTools.ttLib import TTLibError
 from fontTools.ttLib.tables.TupleVariation import (
     log,
+    TUPLE_COUNT_MASK,
     TupleVariation,
     compileSharedTuples,
     decompileSharedTuples,
@@ -813,6 +814,22 @@ class TupleVariationTest(unittest.TestCase):
             ),
             (0, b"", b""),
         )
+
+    def test_compileTupleVariationStore_maxVariations(self):
+        variation = TupleVariation({"wght": (0.0, 1.0, 1.0)}, [1])
+        variations = [variation] * TUPLE_COUNT_MASK
+        tupleVariationCount, _, _ = compileTupleVariationStore(
+            variations, pointCount=1, axisTags=["wght"], sharedTupleIndices={}
+        )
+        self.assertEqual(tupleVariationCount & TUPLE_COUNT_MASK, TUPLE_COUNT_MASK)
+
+    def test_compileTupleVariationStore_tooManyVariations(self):
+        variation = TupleVariation({"wght": (0.0, 1.0, 1.0)}, [1])
+        variations = [variation] * (TUPLE_COUNT_MASK + 1)
+        with self.assertRaisesRegex(TTLibError, "more than 4095 tuple variations"):
+            compileTupleVariationStore(
+                variations, pointCount=1, axisTags=["wght"], sharedTupleIndices={}
+            )
 
     def test_compileTupleVariationStore_roundTrip_cvar(self):
         deltas = [1, 2, 3, 4]

@@ -741,6 +741,9 @@ def compileTupleVariationStore(
     if not variations:
         return (0, b"", b"")
 
+    if len(variations) > TUPLE_COUNT_MASK:
+        raise TTLibError("Cannot encode more than 4095 tuple variations")
+
     n = len(variations[0].coordinates)
     assert all(
         len(v.coordinates) == n for v in variations
